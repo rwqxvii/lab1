@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Кибербезопасность: как оставаться в тени</title>
+
+  <!-- Подключаем красивый шрифт с Google Fonts. SF Pro не доступен публично, поэтому используем похожий — Geist или Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =============================================
+       РАЗДЕЛ 1: ПЕРЕМЕННЫЕ — «СЛОВАРЬ» ЦВЕТОВ
+       Представь это как список настроек.
+       Браузер читает эти переменные и применяет
+       нужные цвета в зависимости от выбранной темы.
+    ============================================= */
+
+    /* Тёмная тема (по умолчанию) */
+    :root[data-theme="dark"] {
+      --bg-primary:    #0a0a0a;   /* Почти чёрный фон — как экран выключенного телефона */
+      --bg-secondary:  #111111;   /* Чуть светлее — фон карточек */
+      --bg-card:       #161616;   /* Фон раскрытого блока */
+      --border:        rgba(255,255,255,0.08); /* Едва заметная граница */
+      --border-hover:  rgba(255,255,255,0.18); /* Граница при наведении */
+      --text-primary:  #f2f2f7;   /* Почти белый — основной текст */
+      --text-secondary:#98989f;   /* Серый — второстепенный текст */
+      --text-muted:    #48484a;   /* Совсем серый — подсказки */
+      --accent:        #0a84ff;   /* Синий акцент, как у Apple */
+      --accent-glow:   rgba(10,132,255,0.15); /* Слабое свечение вокруг акцента */
+      --pill-bg:       rgba(10,132,255,0.12); /* Фон маленьких бейджей */
+      --toggle-bg:     #2c2c2e;   /* Фон кнопки переключения темы */
+      --shadow:        rgba(0,0,0,0.6);       /* Тень для карточек */
+    }
+
+    /* Светлая тема — те же переменные, но с другими значениями */
+    :root[data-theme="light"] {
+      --bg-primary:    #f5f5f7;
+      --bg-secondary:  #ffffff;
+      --bg-card:       #f2f2f7;
+      --border:        rgba(0,0,0,0.08);
+      --border-hover:  rgba(0,0,0,0.18);
+      --text-primary:  #1d1d1f;
+      --text-secondary:#6e6e73;
+      --text-muted:    #aeaeb2;
+      --accent:        #0071e3;
+      --accent-glow:   rgba(0,113,227,0.10);
+      --pill-bg:       rgba(0,113,227,0.08);
+      --toggle-bg:     #e5e5ea;
+      --shadow:        rgba(0,0,0,0.1);
+    }
+
+    /* =============================================
+       РАЗДЕЛ 2: СБРОС СТИЛЕЙ И ОБЩИЕ НАСТРОЙКИ
+       Браузер по умолчанию добавляет отступы и
+       другие стили. Мы сбрасываем их, чтобы всё
+       выглядело одинаково в любом браузере.
+    ============================================= */
+    *, *::before, *::after {
+      box-sizing: border-box; /* Размер блока считается с учётом рамки — удобнее */
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Плавный переход цветов при смене темы — как диммер у лампочки */
+    html {
+      transition: background-color 0.4s ease, color 0.4s ease;
+    }
+
+    /* Основной стиль страницы */
+    body {
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-primary); /* Берём цвет из нашего словаря */
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh; /* Страница занимает минимум весь экран */
+      -webkit-font-smoothing: antialiased; /* Шрифт выглядит чётче */
+    }
+
+    /* =============================================
+       РАЗДЕЛ 3: ШАПКА САЙТА (NAVIGATION)
+       Это верхняя полоса с названием и кнопкой.
+       position: sticky — она «прилипает» к верху
+       экрана при прокрутке, как шапка у Apple.com.
+    ============================================= */
+    header {
+      position: sticky;       /* Прилипает к верху при прокрутке */
+      top: 0;
+      z-index: 100;           /* Отображается поверх других элементов */
+      padding: 0 24px;
+      height: 52px;
+      display: flex;
+      align-items: center;    /* Выравниваем элементы по центру по вертикали */
+      justify-content: space-between; /* Логотип — слева, кнопка — справа */
+      border-bottom: 0.5px solid var(--border);
+      /* Эффект матового стекла — как у macOS */
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      background-color: rgba(10,10,10,0.72);
+      transition: background-color 0.4s ease;
+    }
+
+    /* В светлой теме фон шапки другой */
+    :root[data-theme="light"] header {
+      background-color: rgba(245,245,247,0.72);
+    }
+
+    /* Название сайта в шапке */
+    .logo {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text-primary);
+      letter-spacing: -0.3px;
+    }
+
+    /* Синяя точка после названия — декоративный акцент */
+    .logo span {
+      color: var(--accent);
+    }
+
+    /* =============================================
+       РАЗДЕЛ 4: КНОПКА ПЕРЕКЛЮЧЕНИЯ ТЕМЫ (TOGGLE)
+       Это «переключатель» как на смартфоне.
+       Круглая кнопка, которая переезжает влево/вправо.
+    ============================================= */
+    .theme-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;        /* Курсор становится «рукой» при наведении */
+      user-select: none;      /* Текст не выделяется при клике */
+    }
+
+    /* Иконки солнца и луны */
+    .theme-icon {
+      font-size: 14px;
+      transition: opacity 0.3s ease;
+    }
+
+    /* «Дорожка» переключателя — серый прямоугольник */
+    .toggle-track {
+      width: 40px;
+      height: 24px;
+      border-radius: 12px;    /* Закруглённые края — как капсула */
+      background: var(--toggle-bg);
+      position: relative;
+      transition: background 0.3s ease;
+    }
+
+    /* «Шарик» внутри переключателя */
+    .toggle-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;     /* Делаем круглым */
+      background: var(--accent); /* Синий цвет */
+      transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1); /* Пружинящая анимация */
+    }
+
+    /* Когда включена светлая тема — шарик переезжает вправо */
+    :root[data-theme="light"] .toggle-thumb {
+      transform: translateX(16px);
+    }
+
+    /* =============================================
+       РАЗДЕЛ 5: ГЛАВНЫЙ ГЕРОЙ (HERO SECTION)
+       Большой заголовок в центре страницы.
+    ============================================= */
+    .hero {
+      text-align: center;
+      padding: 80px 24px 60px;
+      max-width: 720px;
+      margin: 0 auto;         /* Центрируем блок */
+    }
+
+    /* Маленький бейдж над заголовком */
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent);
+      background: var(--pill-bg);
+      border: 0.5px solid rgba(10,132,255,0.25);
+      padding: 5px 12px;
+      border-radius: 20px;    /* Форма таблетки */
+      margin-bottom: 24px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    /* Мигающая точка в бейдже — имитация «онлайн» индикатора */
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s infinite; /* Бесконечная анимация мигания */
+    }
+
+    /* Анимация мигания точки */
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    /* Главный заголовок страницы */
+    .hero-title {
+      font-size: clamp(28px, 5vw, 48px); /* clamp = размер меняется в диапазоне */
+      font-weight: 600;
+      letter-spacing: -1.5px;
+      line-height: 1.1;
+      margin-bottom: 16px;
+      color: var(--text-primary);
+    }
+
+    /* Часть заголовка — синяя */
+    .hero-title .accent { color: var(--accent); }
+
+    /* Подзаголовок */
+    .hero-sub {
+      font-size: 17px;
+      font-weight: 300;
+      color: var(--text-secondary);
+      max-width: 480px;
+      margin: 0 auto;
+      letter-spacing: -0.2px;
+    }
+
+    /* =============================================
+       РАЗДЕЛ 6: СЕТКА КАРТОЧЕК
+       CSS Grid — это как невидимая таблица.
+       auto-fit + minmax означает: «помести карточки
+       в ряд, минимум 300px каждая, но не больше 1fr».
+       На широких экранах — 2 в ряд, на телефоне — 1.
+    ============================================= */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1px;               /* Зазор в 1px создаёт «сеточный» эффект */
+      max-width: 900px;
+      margin: 0 auto 80px;
+      padding: 0 24px;
+      background: var(--border); /* Фон сетки — тонкая линия между карточками */
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;       /* Обрезаем углы карточек по границе сетки */
+      box-shadow: 0 8px 32px var(--shadow);
+    }
+
+    /* =============================================
+       РАЗДЕЛ 7: ОДНА КАРТОЧКА УГРОЗЫ
+       Каждая карточка — это один вид угрозы.
+    ============================================= */
+    .card {
+      background: var(--bg-secondary);
+      transition: background 0.3s ease;
+      overflow: hidden;       /* Скрываем содержимое, которое выходит за рамки */
+    }
+
+    /* Верхняя часть карточки — та, на которую кликают */
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px;
+      cursor: pointer;        /* Рука при наведении — намёк «жми» */
+      gap: 16px;
+      /* Плавное изменение фона при наведении */
+      transition: background 0.2s ease;
+    }
+
+    .card-header:hover {
+      background: var(--bg-card);
+    }
+
+    /* Иконка + текст заголовка вместе */
+    .card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* Квадратная иконка с цветным фоном */
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;    /* Закруглённые углы, как у иконок iOS */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;         /* Не уменьшается при нехватке места */
+      transition: transform 0.3s ease;
+    }
+
+    /* При открытии карточки иконка немного увеличивается */
+    .card.open .card-icon {
+      transform: scale(1.05);
+    }
+
+    /* Название угрозы */
+    .card-name {
+      font-size: 17px;
+      font-weight: 500;
+      color: var(--text-primary);
+      letter-spacing: -0.3px;
+    }
+
+    /* Короткий тег под названием (например, «Социальная инженерия») */
+    .card-tag {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-weight: 400;
+    }
+
+    /* Стрелочка справа карточки — показывает, открыта ли она */
+    .card-arrow {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--bg-card);
+      border: 0.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), background 0.2s; /* Пружинящий поворот */
+    }
+
+    /* Когда карточка открыта — стрелка поворачивается на 180° */
+    .card.open .card-arrow {
+      transform: rotate(180deg);
+      background: var(--accent-glow);
+      border-color: rgba(10,132,255,0.3);
+    }
+
+    /* SVG иконка стрелки внутри кружка */
+    .card-arrow svg {
+      width: 12px;
+      height: 12px;
+      stroke: var(--text-secondary);
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 0.2s;
+    }
+
+    .card.open .card-arrow svg {
+      stroke: var(--accent);
+    }
+
+    /* =============================================
+       РАЗДЕЛ 8: АККОРДЕОН — РАСКРЫВАЮЩИЙСЯ БЛОК
+       Это магия! max-height начинается с 0 (скрыт),
+       а при открытии меняется на большое число.
+       CSS плавно анимирует это изменение.
+       
+       Почему max-height, а не height?
+       Потому что мы не знаем точную высоту заранее.
+       max-height: 0 = «сожми до нуля».
+       max-height: 9999px = «занимай сколько нужно».
+    ============================================= */
+    .card-body {
+      max-height: 0;          /* Высота = 0, контент скрыт */
+      overflow: hidden;       /* Всё, что «вылезает» — обрезается */
+      transition: max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1); /* Плавное раскрытие */
+      background: var(--bg-card);
+      border-top: 0.5px solid var(--border);
+    }
+
+    /* Когда карточка открыта (класс .open добавляется через JS) */
+    .card.open .card-body {
+      max-height: 9999px;     /* Разрешаем занять любую высоту */
+    }
+
+    /* Внутренние отступы раскрытого блока */
+    .card-body-inner {
+      padding: 24px;
+    }
+
+    /* Каждый подраздел внутри (описание, механика, советы) */
+    .section {
+      margin-bottom: 20px;
+    }
+
+    .section:last-child { margin-bottom: 0; }
+
+    /* Заголовок подраздела */
+    .section-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    /* Текст описания */
+    .section-text {
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      font-weight: 300;
+    }
+
+    /* Список советов — убираем стандартные точки */
+    .tips-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Один совет */
+    .tips-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 15px;
+      color: var(--text-secondary);
+      font-weight: 300;
+      line-height: 1.55;
+    }
+
+    /* Цветной кружок-номер перед советом */
+    .tip-num {
+      min-width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--accent-glow);
+      color: var(--accent);
+      margin-top: 1px;
+    }
+
+    /* Разделительная линия между подразделами */
+    .divider {
+      height: 0.5px;
+      background: var(--border);
+      margin: 16px 0;
+    }
+
+    /* =============================================
+       РАЗДЕЛ 9: ПОДВАЛ САЙТА
+    ============================================= */
+    footer {
+      text-align: center;
+      padding: 40px 24px;
+      border-top: 0.5px solid var(--border);
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 300;
+      letter-spacing: 0.2px;
+    }
+
+    /* =============================================
+       РАЗДЕЛ 10: АДАПТИВНОСТЬ ДЛЯ СМАРТФОНОВ
+       @media — правила, которые работают только
+       при ширине экрана меньше 600px (мобильный).
+    ============================================= */
+    @media (max-width: 600px) {
+      .hero { padding: 60px 20px 40px; }
+      .hero-title { letter-spacing: -1px; }
+      .cards-grid { padding: 0 16px; border-radius: 16px; }
+      .card-header { padding: 18px 16px; }
+      .card-body-inner { padding: 18px 16px; }
+      .card-name { font-size: 15px; }
+      .logo { font-size: 14px; }
+    }
+
+    /* Цвета иконок для каждой угрозы — каждая карточка своя */
+    .icon-phishing  { background: rgba(255, 69, 58, 0.12); }
+    .icon-doxxing   { background: rgba(255,159, 10, 0.12); }
+    .icon-swatting  { background: rgba(48, 209,88, 0.12); }
+    .icon-osint     { background: rgba(10,132,255, 0.12); }
+  </style>
+</head>
+
+<body>
+
+  <!-- =============================================
+       ШАП КА САЙТА
+       Логотип слева, переключатель темы справа.
+  ============================================= -->
+  <header>
+    <div class="logo">Кибер<span>.</span>безопасность</div>
+
+    <!-- Кнопка переключения темы.
+         onclick вызывает функцию toggleTheme() из JS-блока ниже. -->
+    <div class="theme-toggle" onclick="toggleTheme()" role="button" aria-label="Переключить тему" tabindex="0">
+      <span class="theme-icon">🌙</span> <!-- Иконка луны — тёмная тема -->
+      <div class="toggle-track">
+        <div class="toggle-thumb"></div> <!-- Белый «шарик» -->
+      </div>
+      <span class="theme-icon">☀️</span> <!-- Иконка солнца — светлая тема -->
+    </div>
+  </header>
+
+  <!-- =============================================
+       ГЛАВНЫЙ ЭКРАН
+  ============================================= -->
+  <section class="hero">
+    <!-- Маленький бейдж над заголовком -->
+    <div class="hero-badge">
+      <div class="badge-dot"></div>
+      Образовательный гид
+    </div>
+
+    <!-- Главный заголовок страницы -->
+    <h1 class="hero-title">
+      Кибербезопасность:<br>
+      <span class="accent">как оставаться в тени</span>
+    </h1>
+
+    <!-- Подзаголовок -->
+    <p class="hero-sub">
+      Узнай об основных угрозах цифровой безопасности и простых способах защиты.
+    </p>
+  </section>
+
+  <!-- =============================================
+       БЛОК С КАРТОЧКАМИ УГРОЗ
+       Каждая карточка — отдельная угроза.
+  ============================================= -->
+  <main>
+    <div class="cards-grid">
+
+      <!-- ---- КАРТОЧКА 1: ФИШИНГ ---- -->
+      <!-- onclick вызывает функцию toggleCard(this) — передаём саму карточку -->
+      <div class="card" onclick="toggleCard(this)">
+        <div class="card-header">
+          <div class="card-title-group">
+            <!-- Иконка угрозы -->
+            <div class="card-icon icon-phishing">🎣</div>
+            <div>
+              <div class="card-name">Фишинг</div>
+              <div class="card-tag">Социальная инженерия</div>
+            </div>
+          </div>
+          <!-- Стрелка-индикатор -->
+          <div class="card-arrow">
+            <!-- Простая SVG-стрелка вниз -->
+            <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+
+        <!-- Раскрывающийся блок (аккордеон) -->
+        <div class="card-body">
+          <div class="card-body-inner">
+
+            <div class="section">
+              <div class="section-label">Что это</div>
+              <p class="section-text">
+                Фишинг — это попытка обманом заставить тебя отдать пароль, номер карты или личные данные.
+                Название пришло от английского «fishing» (рыбалка): злоумышленник «забрасывает удочку»,
+                ты — «рыба».
+              </p>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="section">
+              <div class="section-label">Как это работает</div>
+              <p class="section-text">
+                Тебе приходит письмо или сообщение от «банка», «Госуслуг» или «ВКонтакте».
+                Ссылка ведёт на поддельный сайт, который выглядит точь-в-точь как настоящий.
+                Ты вводишь данные — и они уходят мошеннику.
+              </p>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="section">
+              <div class="section-label">Как защититься</div>
+              <ul class="tips-list">
+                <li>
+                  <div class="tip-num">1</div>
+                  <span>Всегда проверяй адрес сайта в браузере: настоящий Сбербанк — sberbank.ru, а не sberb4nk.ru</span>
+                </li>
+                <li>
+                  <div class="tip-num">2</div>
+                  <span>Не переходи по ссылкам из писем — лучше вруч ную набери адрес сайта</span>
+                </li>
+                <li>
+                  <div class="tip-num">3</div>
+                  <span>Включи двухфакторную аутентификацию: даже если пароль украдут, без кода из SMS не войти</span>
+                </li>
+              </ul>
+            </div>
+
+          </div>
+        </div>
+      </div>
+      <!-- /КАРТОЧКА 1 -->
+
+      <!-- ---- КАРТОЧКА 2: ДОКСИНГ ---- -->
+      <div class="card" onclick="toggleCard(this)">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="card-icon icon-doxxing">🔍</div>
+            <div>
+              <div class="card-name">Доксинг</div>
+              <div class="card-tag">Раскрытие личных данных</div>
+            </div>
+          </div>
+          <div class="card-arrow">
+            <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="card-body-inner">
+
+            <div class="section">
+              <div class="section-label">Что это</div>
+              <p class="section-text">
+                Доксинг (от англ. «docs» — документы) — это сбор и публичная публикация личной информации
+                о человеке без его согласия: адреса, телефона, места работы, фотографий.
+              </p>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="section">
+              <div class="section-label">Как это работает</div>
+              <p class="section-text">
+                Злоумышленник собирает данные по кусочкам: из социальных сетей, форумов, баз данных утечек.
+                Потом публикует всё это с призывом «наказать» жертву — начинается травля, звонки, угрозы.
+              </p>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="section">
+              <div class="section-label">Как защититься</div>
+              <ul class="tips-list">
+                <li>
+                  <div class="tip-num">1</div>
+                  <span>Закрой профили в соцсетях — пусть твои посты видят только друзья, а не весь интернет</span>
+                </li>
+                <li>
+                  <div class="tip-num">2</div>
+                  <span>Используй разные никнеймы на разных платформах, чтобы тебя нельзя было «склеить» в один профиль</span>
+                </li>
+                <li>
+                  <div class="tip-num">3</div>
+                  <span>Не публикуй геометки, адрес и рабочее место — эта информация помогает собрать о тебе досье</span>
+                </li>
+              </ul>
+            </div>
+
+          </div>
+        </div>
+      </div>
+      <!-- /КАРТОЧКА 2 -->
+
+      <!-- ---- КАРТОЧКА 3: СВАТТИНГ ---- -->
+      <div class="card" onclick="toggleCard(this)">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="card-icon icon-swatting">🚨</div>
+            <div>
+              <div class="card-name">Сваттинг</div>
+              <div class="card-tag">Ложный вызов спецслужб</div>
+            </div>
+          </div>
+          <div class="card-arrow">
+            <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="card-body-inner">
+
+            <div class="section">
+              <div class="section-label">Что это</div>
+              <p class="section-text">
+                Сваттинг — это ложный вызов вооружённых силовых структур (SWAT — спецназ) по адресу жертвы.
+                Злоумышленник сообщает о несуществующем теракте или захвате заложников — и к дому приезжает полиция.
+              </p>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="section">
+              <div class="section-label">Как это работает</div>
+              <p class="section-text">
+                Нападающий узнаёт домашний адрес жертвы (чаще всего через доксинг),
+                звонит с анонимного номера и сообщает о ложной угрозе. Жертва переживает стресс,
+                а иногда атака заканчивается трагически.
+              </p>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="section">
+              <div class="section-label">Как защититься</div>
+              <ul class="tips-list">
+                <li>
+                  <div class="tip-num">1</div>
+                  <span>Никогда не публикуй домашний адрес онлайн — это главное «сырьё» для сваттинга</span>
+                </li>
+                <li>
+                  <div class="tip-num">2</div>
+                  <span>Если ты стример или публичная личность, используй PO Box или виртуальный адрес для почты</span>
+                </li>
+                <li>
+                  <div class="tip-num">3</div>
+                  <span>Предупреди местную полицию, если получаешь угрозы — они могут пометить твой адрес, чтобы не реагировать слепо</span>
+                </li>
+              </ul>
+            </div>
+
+          </div>
+        </div>
+      </div>
+      <!-- /КАРТОЧКА 3 -->
+
+      <!-- ---- КАРТОЧКА 4: OSINT ---- -->
+      <div class="card" onclick="toggleCard(this)">
+        <div class="card-header">
+          <div class="card-title-group">
+            <div class="card-icon icon-osint">🛰️</div>
+            <div>
+              <div class="card-name">OSINT</div>
+              <div class="card-tag">Разведка по открытым источникам</div>
+            </div>
+          </div>
+          <div class="card-arrow">
+            <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="card-body-inner">
+
+            <div class="section">
+              <div class="section-label">Что это</div>
+              <p class="section-text">
+                OSINT (Open Source Intelligence) — разведка по открытым источникам.
+                Это сбор информации о человеке из публичных данных: соцсетей, поисковиков, карт, реестров.
+                Инструмент используют и журналисты, и мошенники.
+              </p>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="section">
+              <div class="section-label">Как это работает</div>
+              <p class="section-text">
+                Имя + фото → поиск по картинкам → аккаунты во всех соцсетях.
+                Никнейм с одного форума → тот же никнейм на другом → дополнительные данные.
+                Всё это «склеивается» в детальный портрет человека за несколько часов.
+              </p>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="section">
+              <div class="section-label">Как защититься</div>
+              <ul class="tips-list">
+                <li>
+                  <div class="tip-num">1</div>
+                  <span>Погугли сам себя — «Имя Фамилия» + город. Что нашёл? Именно это и найдёт злоумышленник</span>
+                </li>
+                <li>
+                  <div class="tip-num">2</div>
+                  <span>Удали или скрой старые аккаунты, которыми не пользуешься — каждый из них кусочек паззла</span>
+                </li>
+                <li>
+                  <div class="tip-num">3</div>
+                  <span>Запрети индексацию своих профилей в соцсетях (настройки конфиденциальности → «не показывать в поисковиках»)</span>
+                </li>
+              </ul>
+            </div>
+
+          </div>
+        </div>
+      </div>
+      <!-- /КАРТОЧКА 4 -->
+
+    </div><!-- /cards-grid -->
+  </main>
+
+  <!-- =============================================
+       ПОДВАЛ
+  ============================================= -->
+  <footer>
+    Образовательный проект по кибербезопасности &nbsp;·&nbsp; Знание — лучшая защита
+  </footer>
+
+  <!-- =============================================
+       JAVASCRIPT — ЛОГИКА СТРАНИЦЫ
+       Этот блок управляет поведением страницы.
+       Он идёт в конце, чтобы HTML успел загрузиться.
+  ============================================= -->
+  <script>
+    /* =============================================
+       ФУНКЦИЯ 1: ПЕРЕКЛЮЧЕНИЕ ТЕМЫ
+       
+       Эта функция — как выключатель света.
+       Она читает текущую тему и меняет её на противоположную.
+       
+       document.documentElement — это тег <html>.
+       getAttribute / setAttribute — читать и записывать атрибуты тега.
+    ============================================= */
+    function toggleTheme() {
+      // Читаем текущее значение атрибута data-theme у тега <html>
+      const current = document.documentElement.getAttribute('data-theme');
+
+      // Если сейчас тёмная тема — ставим светлую, и наоборот
+      const next = current === 'dark' ? 'light' : 'dark';
+
+      // Записываем новое значение — CSS автоматически применит нужные цвета
+      document.documentElement.setAttribute('data-theme', next);
+    }
+
+    // Делаем переключатель доступным с клавиатуры (клавиша Enter)
+    document.querySelector('.theme-toggle').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') toggleTheme();
+    });
+
+    /* =============================================
+       ФУНКЦИЯ 2: АККОРДЕОН — ОТКРЫТИЕ/ЗАКРЫТИЕ КАРТОЧКИ
+       
+       Когда пользователь кликает на карточку,
+       эта функция либо открывает её, либо закрывает.
+       
+       Как это работает:
+       1. Сначала закрываем ВСЕ карточки (сбрасываем класс .open)
+       2. Если кликнутая карточка НЕ БЫЛА открыта — открываем её
+       
+       Класс .open — это флажок. Когда он есть у карточки,
+       CSS применяет стили «открытой карточки»:
+       max-height: 9999px и поворот стрелки.
+    ============================================= */
+    function toggleCard(card) {
+      // Запоминаем, была ли карточка открыта ДО нашего клика
+      const wasOpen = card.classList.contains('open');
+
+      // Находим все карточки на странице
+      const allCards = document.querySelectorAll('.card');
+
+      // Проходим по всем карточкам и закрываем их
+      // (убираем класс 'open' у каждой)
+      allCards.forEach(function(c) {
+        c.classList.remove('open');
+      });
+
+      // Если карточка была закрыта — открываем её (добавляем класс 'open')
+      // Если была открыта — она уже закрыта (выше), ничего не делаем
+      if (!wasOpen) {
+        card.classList.add('open');
+
+        // Плавно прокручиваем страницу, чтобы карточка была видна
+        // setTimeout нужен, чтобы дать время CSS-анимации начаться
+        setTimeout(function() {
+          card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 50);
+      }
+    }
+  </script>
+
+</body>
+</html>
